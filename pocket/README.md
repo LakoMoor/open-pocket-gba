@@ -1,0 +1,45 @@
+# Open Pocket GBA · USB Studio
+
+This Tang Nano 20K target boots the Normmatt BIOS on GBATang's ARM/Thumb CPU. The board draws a Pocket-style menu on HDMI. USB Studio reads the board's 240×160 display and sends keypad events over the same USB-C cable.
+
+![Pocket menu from the RTL UART simulation](img/menu-sim.png)
+
+## Start
+
+From the repository root, with OSS CAD Suite tools on PATH:
+
+```sh
+./build.sh gba_pocket
+openFPGALoader -b tangnano20k -m pocket/build/gba-nano20k.fs
+python3 -m http.server 18765 --bind 127.0.0.1 --directory pocket/web
+```
+
+Open [USB Studio](http://127.0.0.1:18765) in desktop Chrome or Edge, click **Подключить USB** and select the serial interface of the board (normally the second FT2232 channel). A serial monitor must release the port before Studio connects. SRAM loading lasts until the next power cycle.
+
+The Pocket menu starts open. The Library has three embedded cartridges: Checkerboard, Shades and Stripes. A launches the selected entry through BIOS reset. Display selects Sharp or Scanlines; Controls and Info give on-board help. Menu navigation pauses the CPU. S1 or M toggles the menu, B backs out, Enter resumes, F2 restarts the cartridge. S2 resets the whole target to the home menu.
+
+| PC input | GBA |
+|---|---|
+| Arrows | D-pad |
+| X / Z | A / B |
+| Q / E | L / R |
+| Enter / Left Shift | Start / Select |
+| M / F2 | Menu / restart |
+
+USB Studio also provides pointer controls and PNG capture. A request byte `V` starts a progressive scan of the live picture at 115200 baud. Each row begins with `GBA1` and an 8-bit row number. Runs consist of an unsigned count and one little-endian BGR555 pixel. Runs sum to 240 pixels per row. The refresh rate depends on the number of color changes; motion may span multiple game frames. Short PPU read slots are shared with HDMI. Input uses the Open Pocket GBC ASCII press/release protocol plus Q/E for the shoulder buttons.
+
+On macOS or Linux capture directly from the serial port, e.g.:
+
+```sh
+python3 pocket/tools/capture_uart.py /dev/cu.usbserial-20230306211 menu.png
+```
+
+Set TOOLS to the OSS CAD Suite directory when its binaries are outside PATH. Run the core regression with `pocket/sim/run.sh` and the UART/menu regression with `pocket/sim/menu.sh`. Regenerate the library from the included binaries with `python3 pocket/cart/library.py`.
+
+This configuration implements a compact BG0 tile renderer, IWRAM and KEYINPUT. The library uses fixed ROM banks and volatile display settings. Full-size ROM loading, SD, save states, audio, sprite and bitmap modes require further core work. OpenLara needs additional cartridge memory and hardware support.
+
+## Sources
+
+- [GBATang](https://github.com/nand2mario/gbatang/tree/a8f9d182053a8108a7859c35613794cae9b72319) supplies the CPU and open Normmatt BIOS. Vendor notices are included.
+- [Open Pocket GBC](https://github.com/LakoMoor/open-pocket-gbc/tree/865574cf0c5d9c5dfb2b850a8019dd04cab8979f) supplies the font, UART receiver, HDMI and Gowin board support.
+- [GBA Tests](https://github.com/jsmolka/gba-tests/tree/a7113b67e63f83a9b321696ddd7042ccfad6c881) supplies the MIT-licensed Shades and Stripes cartridges.

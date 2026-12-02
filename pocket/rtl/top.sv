@@ -1,0 +1,59 @@
+module top(input sys_clk, s1, s2, uart_rx, output [1:0] led, output uart_tx,
+           output tmds_clk_p, tmds_clk_n, output [2:0] tmds_d_p,tmds_d_n);
+    wire clk_p5, pixel_clk, locked;
+    pll_hdmi480 pll(.clock_in(sys_clk), .pwrdn(1'b0), .clock_out(clk_p5), .locked(locked));
+    CLKDIV #(.DIV_MODE("5")) u_div5(.CLKOUT(pixel_clk), .HCLKIN(clk_p5), .RESETN(locked), .CALIB(1'b0));
+    reg cpu_step = 0;
+    always @(posedge pixel_clk) cpu_step <= ~cpu_step;
+    reg [3:0] startup = 0;
+    always @(posedge pixel_clk) startup <= {startup[2:0],locked && !s2};
+    wire reset = !startup[3];
+    reg [9:0] dot;
+    reg [7:0] line;
+    always @(posedge pixel_clk) begin
+        if (reset) begin dot <= 0; line <= 0; end
+        else if (!cpu_step) begin end
+        else if (dot == 991) begin
+            dot <= 0;
+            line <= line == 227 ? 0 : line + 1'b1;
+        end else dot <= dot + 1'b1;
+    end
+    wire [9:0] cx,cy;
+    wire [14:0] color;
+    wire passed;
+    wire borrow, menu_key, reset_key, opened, restart;
+    wire [1:0] bank;
+    wire [11:0] pad;
+    wire received;
+    wire [7:0] command;
+    wire [9:0] buttons = {pad[10],pad[11],pad[5],pad[4],pad[6],pad[7],pad[3],pad[2],pad[0],pad[8]};
+    reg [2:0] s1_sync;
+    always @(posedge pixel_clk) s1_sync <= {s1_sync[1:0],s1};
+    uart_pad #(.CLK_HZ(27000000)) remote(.clk(pixel_clk),.reset(reset),.rx(uart_rx),
+        .div(12'd234),.pad(pad),.key_menu(menu_key),.key_reset(reset_key),.rx_seen(received),.rx_byte(command));
+    wire [7:0] read_x, read_y;
+    wire [7:0] x = borrow ? read_x : cx / 3;
+    wire [7:0] y = borrow ? read_y : cy / 3;
+    wire [14:0] game;
+    reg [3:0] reset_count;
+    always @(posedge pixel_clk) begin
+        if (reset || restart) reset_count <= 15;
+        else if (reset_count != 0) reset_count <= reset_count - 1'b1;
+    end
+    gba_boot gba(.cpu_clk(pixel_clk), .cpu_step(cpu_step && (!opened || reset_count!=0)), .reset(reset || reset_count!=0),
+                 .pixel_clk(pixel_clk),.buttons(buttons),.cart_bank(bank),
+                 .x(x),.y(y),.vcount(line),.color(game),.passed(passed));
+    pocket_menu menu(pixel_clk,reset,menu_key || s1_sync[2],reset_key,pad,x,y,game,color,opened,restart,bank);
+    uart_frame capture(pixel_clk,reset,received && command=="V",color,read_x,read_y,borrow,uart_tx);
+    wire [23:0] rgb = {color[4:0],color[4:2],color[9:5],color[9:7],color[14:10],color[14:12]};
+    wire [2:0] tmds;
+    wire tclk;
+    wire [15:0] silence [1:0];
+    assign silence[0] = 0;
+    assign silence[1] = 0;
+    hdmi #(.VIDEO_ID_CODE(2),.DVI_OUTPUT(1)) video(.clk_pixel_x5(clk_p5),.clk_pixel(pixel_clk),
+         .clk_audio(1'b0),.reset(!locked),.rgb(rgb),.audio_sample_word(silence),.cx(cx),.cy(cy),
+         .tmds(tmds),.tmds_clock(tclk),.frame_width(),.frame_height(),.screen_width(),.screen_height());
+    TLVDS_OBUF obuf[3:0](.I({tclk,tmds}),.O({tmds_clk_p,tmds_d_p}),.OB({tmds_clk_n,tmds_d_n}));
+    assign led = {~passed,~opened};
+endmodule

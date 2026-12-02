@@ -1,0 +1,115 @@
+// Pocket list menu. Both HDMI and the USB capture sample this compositor.
+module pocket_menu(input clk, reset, menu_key, reset_key, input [11:0] pad,
+    input [7:0] x,y, input [14:0] game, output logic [14:0] color,
+    output logic opened, restart, output logic [1:0] cart);
+    localparam HOME=0, LIBRARY=1, DISPLAY=2, CONTROLS=3, INFO=4;
+    reg [2:0] page, selected;
+    reg scanlines;
+    wire [7:0] keys = {reset_key,menu_key || (&pad[3:2]),pad[3],pad[0],pad[8],pad[7],pad[5],pad[4]};
+    reg [7:0] prev;
+    wire [7:0] press = keys & ~prev;
+    wire [2:0] last = page==HOME ? 5 : page==LIBRARY ? 2 : page==DISPLAY ? 1 : 0;
+    always @(posedge clk) begin
+        prev <= keys;
+        restart <= 0;
+        if (reset) begin
+            opened <= 1; page <= HOME; selected <= 0; cart <= 0; scanlines <= 0;
+            prev <= 0;
+        end else if (press[7]) begin
+            restart <= 1; opened <= 0;
+        end else if (press[6]) begin
+            opened <= !opened; page <= HOME; selected <= 0;
+        end else if (opened) begin
+            if (press[4] || press[5]) begin
+                if (page == HOME || press[5]) opened <= 0;
+                selected <= 0; page <= HOME;
+            end else if (press[0]) selected <= selected==0 ? last : selected-1'b1;
+            else if (press[1]) selected <= selected==last ? 0 : selected+1'b1;
+            else if (press[3] || press[2]) begin
+                case (page)
+                    HOME: case (selected)
+                        0: page <= LIBRARY;
+                        1: opened <= 0;
+                        2: begin restart <= 1; opened <= 0; end
+                        3: page <= DISPLAY;
+                        4: page <= CONTROLS;
+                        5: page <= INFO;
+                    endcase
+                    LIBRARY: begin cart <= selected[1:0]; opened <= 0; restart <= 1; end
+                    DISPLAY: begin scanlines <= selected[0]; page <= HOME; end
+                    default: page <= HOME;
+                endcase
+                selected <= 0;
+            end
+        end
+    end
+    // Each line is a 20-character right-aligned Verilog string.
+    logic [159:0] textline;
+    wire [4:0] line_id = y[7:3];
+    always_comb begin
+        textline = 0;
+        if (line_id == 2) textline = "OPEN POCKET GBA     ";
+        else if (line_id == 18) textline = "A SELECT   B BACK   ";
+        else case (page)
+            HOME: case(line_id)
+                4: textline="SYSTEM MENU         ";
+                6: textline="Library             ";
+                8: textline="Resume              ";
+                10:textline="Restart             ";
+                12:textline="Display             ";
+                14:textline="Controls            ";
+                16:textline="Info                ";
+            endcase
+            LIBRARY: case(line_id)
+                4: textline="LIBRARY             ";
+                6: textline="Checkerboard        ";
+                8: textline="Shades              ";
+                10:textline="Stripes             ";
+            endcase
+            DISPLAY: case(line_id)
+                4: textline="DISPLAY             ";
+                6: textline="Sharp               ";
+                8: textline="Scanlines           ";
+            endcase
+            CONTROLS: case(line_id)
+                4: textline="CONTROLS            ";
+                6: textline="Back                ";
+                8: textline="Arrows   D-pad      ";
+                10:textline="X/Z      A/B        ";
+                12:textline="Q/E      L/R        ";
+                14:textline="Enter    Start      ";
+                16:textline="M        Menu       ";
+            endcase
+            INFO: case(line_id)
+                4: textline="SYSTEM INFO         ";
+                6: textline="Back                ";
+                8: textline="Tang Nano 20K       ";
+                10:textline="ARM / Thumb         ";
+                12:textline="Normmatt BIOS       ";
+                14:textline="240 x 160           ";
+            endcase
+        endcase
+    end
+    wire [4:0] column = x[7:3];
+    wire [7:0] letter = column>=4 && column<24 ? textline[(23-column)*8+:8] : 0;
+    reg [7:0] font [0:1023];
+    initial $readmemh("rtl/font8x8.hex", font);
+    reg [7:0] glyph;
+    reg [2:0] bit_x;
+    reg highlight, heading, stripe, inside_panel;
+    always @(posedge clk) begin
+        glyph <= font[{letter[6:0],y[2:0]}];
+        bit_x <= x[2:0];
+        highlight <= x>=21 && x<219 && y>=47+16*selected && y<59+16*selected;
+        heading <= line_id==4 || line_id==18;
+        inside_panel <= x>=12 && x<228 && y>=7 && y<156;
+        stripe <= y[0];
+    end
+    always_comb begin
+        if (!opened) color = scanlines && stripe ? ((game >> 1) & 15'h3def) : game;
+        else if (glyph[3'd7-bit_x]) color = highlight ? 15'h1084 : heading ? 15'h6750 : 15'h7fff;
+        else if (highlight) color = 15'h7bdf;
+        else if (inside_panel) color = 15'h18c5;
+        else color = (game >> 2) & 15'h1ce7;
+    end
+endmodule

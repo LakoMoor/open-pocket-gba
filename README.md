@@ -4,6 +4,12 @@ Experimental native FPGA Game Boy Advance work for the **Sipeed Tang Nano 20K (G
 based on [Open Pocket GBC](https://github.com/LakoMoor/open-pocket-gbc).
 The original project history, GBC target and infrastructure are preserved.
 
+## Pocket menu and PC remote
+
+The `gba_pocket` target boots a GBA BIOS, includes a three-cartridge library, and streams its display to a browser over USB. Open the on-board menu, navigate with the PC keyboard and save PNG screenshots in USB Studio. [Build, SRAM loading and controls](pocket/README.md).
+
+## SDRAM bring-up target
+
 **This is not a complete GBA implementation.** The current target executes an
 original ARM/Thumb diagnostic in hardware RTL, uses SDRAM for GBA RAM/VRAM,
 implements timers and keypad IRQ, and drives 240x160 RGB555 at 3x through the

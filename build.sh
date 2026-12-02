@@ -3,6 +3,7 @@
 # Usage: ./build.sh <top>        e.g. ./build.sh hdmi_test_top | ./build.sh gbc_top
 set -euo pipefail
 cd "$(dirname "$0")"
+if [[ ${1:-} == gba_pocket ]]; then exec ./pocket/build.sh; fi
 TOOLS=${TOOLS:-/e/tools/oss-cad-suite}
 export PATH="$TOOLS/bin:$TOOLS/lib:$PATH"
 

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open Pocket GBA · USB Studio</title>
+<style>
+:root{color-scheme:dark;font:16px/1.5 system-ui,sans-serif;background:#141518;color:#eee}
+body{max-width:760px;margin:5vh auto;padding:0 20px} header,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(24px,5vw,36px);letter-spacing:-.05em;margin:0 auto 0 0}
+canvas{display:block;width:100%;aspect-ratio:3/2;background:#090a0d;image-rendering:pixelated;margin:16px 0;border-radius:4px}
+button{color:inherit;background:#282c32;border:1px solid #525660;border-radius:7px;padding:8px 13px;font:inherit;cursor:pointer;touch-action:none}
+button:disabled{opacity:.55} button:active,button.active{background:#505968} #connect{background:#c1e6d3;color:#13271e;border:0}
+small{display:block;color:#b8bdc6;margin-top:12px} #keys{margin-top:12px} 
+</style>
+<header><h1>Open Pocket GBA</h1><button id="connect">Подключить USB</button></header>
+<small id="status" role="status">Выберите последовательный порт платы.</small>
+<canvas id="screen" width="240" height="160" aria-label="Экран FPGA"></canvas>
+<nav id="keys" aria-label="Кнопки GBA"></nav>
+<small>Стрелки — крестовина · X/Z — A/B · Q/E — L/R · Enter/Shift — Start/Select · M — меню · F2 — сброс</small>
+<p><button id="save" disabled>Сохранить PNG</button></p>
+<script type="module" src="./studio.js"></script></html>
