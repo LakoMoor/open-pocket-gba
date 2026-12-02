@@ -2,7 +2,9 @@
 
 This Tang Nano 20K target boots the Normmatt BIOS on GBATang's ARM/Thumb CPU. The board draws a Pocket-style menu on HDMI. USB Studio reads the board's 240×160 display and sends keypad events over the same USB-C cable.
 
-![Pocket menu from the RTL UART simulation](img/menu-sim.png)
+![Pocket menu captured from Tang Nano 20K over USB](img/pocket-menu-fpga.png)
+
+Hardware verification: loaded the release bitstream into SRAM, opened Library from the PC, selected Shades, waited for BIOS startup and returned to the menu over USB. Each capture contained all 160 ordered rows. [Library capture](img/pocket-library-fpga.png) · [Shades capture](img/shades-fpga.png).
 
 ## Start
 
