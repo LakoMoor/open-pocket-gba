@@ -8,7 +8,7 @@ module menu_tb;
     wire [7:0] x,y;
     wire [14:0] color;
     uart_pad #(.CLK_HZ(27000000)) remote(clk,reset,rx,12'd234,pad,menu_key,reset_key,received,command);
-    pocket_menu menu(clk,reset,menu_key,reset_key,pad,x,y,15'h1234,color,opened,restart,bank,3'd0,64'd0,1'b0,,,);
+    pocket_menu menu(clk,reset,menu_key,reset_key,pad,x,y,15'h1234,color,opened,restart,bank,3'd0,64'd0,1'b0,,,,1'b0);
     uart_frame capture(clk,reset,received && command=="V",color,x,y,borrow,tx);
     task send(input byte data);
         @(negedge clk); rx=0; repeat(234) @(negedge clk);

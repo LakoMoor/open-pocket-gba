@@ -1,4 +1,5 @@
 module top(input sys_clk, s1, s2, uart_rx, output [1:0] led, output uart_tx, output lcd_scl,lcd_sda,lcd_rst,lcd_dc,lcd_cs,lcd_bl,
+           output ds_clk, ds_cs, ds_mosi, input ds_miso,
            output sd_clk, inout sd_cmd, input sd_dat0, output sd_dat3,
            output O_sdram_clk,O_sdram_cke,O_sdram_cs_n,O_sdram_ras_n,O_sdram_cas_n,O_sdram_wen_n,
            output [3:0] O_sdram_dqm, output [10:0] O_sdram_addr, output [1:0] O_sdram_ba,
@@ -27,14 +28,17 @@ module top(input sys_clk, s1, s2, uart_rx, output [1:0] led, output uart_tx, out
     wire passed;
     wire borrow, menu_key, reset_key, opened, restart;
     wire [1:0] bank;
-    wire [11:0] pad;
+    wire [11:0] uart_keys, controller_keys;
+    wire [11:0] pad = uart_keys | controller_keys;
+    wire connected;
+    psx_pad joystick(pixel_clk,reset,ds_miso,ds_clk,ds_cs,ds_mosi,connected,controller_keys);
     wire received;
     wire [7:0] command;
     wire [9:0] buttons = {pad[10],pad[11],pad[5],pad[4],pad[6],pad[7],pad[3],pad[2],pad[0],pad[8]};
     reg [2:0] s1_sync;
     always @(posedge pixel_clk) s1_sync <= {s1_sync[1:0],s1};
     uart_pad #(.CLK_HZ(27000000)) remote(.clk(pixel_clk),.reset(reset),.rx(uart_rx),
-        .div(12'd234),.pad(pad),.key_menu(menu_key),.key_reset(reset_key),.rx_seen(received),.rx_byte(command));
+        .div(12'd234),.pad(uart_keys),.key_menu(menu_key),.key_reset(reset_key),.rx_seen(received),.rx_byte(command));
     wire [7:0] read_x, read_y;
     wire lcd_read;
     wire [7:0] lcd_x,lcd_y;
@@ -68,7 +72,7 @@ module top(input sys_clk, s1, s2, uart_rx, output [1:0] led, output uart_tx, out
     gba_boot gba(.cpu_clk(pixel_clk), .cpu_step(cpu_step && !busy && (!opened || reset_count!=0)), .reset(reset || reset_count!=0),
                  .pixel_clk(pixel_clk),.buttons(buttons),.cart_bank(bank),
                  .x(x),.y(y),.vcount(line),.color(game),.passed(passed),.sd_insn,.sd_data,.sd_fetch,.sd_read,.sd_pc,.sd_addr);
-    pocket_menu menu(pixel_clk,reset,menu_key || s1_sync[2],reset_key,pad,x,y,game,color,opened,restart,bank,status,filename,launched,scan,load_file,file_index);
+    pocket_menu menu(pixel_clk,reset,menu_key || s1_sync[2] || controller_keys[9],reset_key,pad,x,y,game,color,opened,restart,bank,status,filename,launched,scan,load_file,file_index,connected);
     uart_frame capture(pixel_clk,reset,received && command=="V",color,read_x,read_y,borrow,uart_tx);
     wire [23:0] rgb = {color[4:0],color[4:2],color[9:5],color[9:7],color[14:10],color[14:12]};
     wire [2:0] tmds;

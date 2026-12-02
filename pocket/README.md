@@ -40,6 +40,14 @@ Set TOOLS to the OSS CAD Suite directory when its binaries are outside PATH. Run
 
 This configuration implements a compact BG0 tile renderer, IWRAM and KEYINPUT. The library includes three built-in ROM banks and an external SDRAM cartridge. Display settings are volatile. Save states, audio, sprite and bitmap modes require further core work. OpenLara requires further GBA hardware support.
 
+## DualShock controller
+
+Plug a wired PlayStation or PlayStation 2 pad into **port 1** of the Sipeed retro adapter. The connector uses the Open Pocket GBC wiring on Tang Nano 20K: CLK **17**, SEL/CS **18**, DAT/MISO **19**, CMD/MOSI **20** (FPGA package pins). Use the adapter's controller power and ground. The FPGA signals use 3.3 V logic.
+
+The D-pad moves in games and menus. Circle is GBA **A** (confirm), Cross is **B** (back), and Start and Select map directly. L1 or L2 is GBA **L**, R1 or R2 is **R**. Triangle opens and closes the Pocket menu. UART controls can be used at the same time. Open **Controls** to see **Pad OK** after a valid digital or analog reply. Unplugging clears the controller buttons on the next poll. The GBA input uses the digital D-pad.
+
+Run `pocket/sim/psx.sh` with Icarus Verilog to check the wire commands, button mapping, menu launch, and disconnect handling.
+
 ## Play from microSD
 
 Use a FAT16 or FAT32 card with 512-byte sectors. Put the uncompressed `.gba` files in its root directory. Open **Library → Browse microSD**. The first row shows the selected file by its FAT short name. Use **Next file** or **Previous file** to browse, **Play** to copy it into SDRAM and boot, or **Rescan card** after inserting a card. Up to 256 root entries with a GBA extension can be browsed. Each ROM must fit the board’s 8 MiB SDRAM. Loading replaces the previous external cartridge. The card interface only reads. The loader does not expand CPU or video compatibility. Try the included `pocket/roms/tests/shades.gba` first.

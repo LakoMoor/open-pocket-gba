@@ -3,7 +3,7 @@ module pocket_menu(input clk, reset, menu_key, reset_key, input [11:0] pad,
     input [7:0] x,y, input [14:0] game, output logic [14:0] color,
     output logic opened, restart, output logic [1:0] cart,
     input [2:0] sd_status, input [63:0] filename, input launched,
-    output logic scan, load_file, output logic [7:0] file_index);
+    output logic scan, load_file, output logic [7:0] file_index, input controller_connected);
     localparam HOME=0, LIBRARY=1, DISPLAY=2, CONTROLS=3, INFO=4, CARD=5;
     reg [2:0] page, selected;
     reg scanlines;
@@ -109,7 +109,7 @@ module pocket_menu(input clk, reset, menu_key, reset_key, input [11:0] pad,
                 10:textline="X/Z      A/B        ";
                 12:textline="Q/E      L/R        ";
                 14:textline="Enter    Start      ";
-                16:textline="M        Menu       ";
+                16:textline=controller_connected ? "Pad OK / Tri = Menu " : "M        Menu       ";
             endcase
             INFO: case(line_id)
                 4: textline="SYSTEM INFO         ";
