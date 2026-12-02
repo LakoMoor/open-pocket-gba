@@ -52,13 +52,23 @@ final class Studio: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func applicationDidFinishLaunching(_ note:Notification) {
         NSApp.setActivationPolicy(.regular)
         win.title="Open Pocket GBA Studio"; win.delegate=self;win.minSize=NSMakeSize(520,440)
+        win.appearance=NSAppearance(named:.darkAqua)
+        win.titlebarAppearsTransparent=true
+        win.backgroundColor=NSColor(srgbRed:0.11,green:0.10,blue:0.16,alpha:1)
         let root=NSStackView();root.orientation = .vertical;root.spacing=12
         root.edgeInsets=NSEdgeInsets(top:16,left:16,bottom:16,right:16)
+        let heading=NSTextField(labelWithString:"Open Pocket GBA")
+        heading.font = .systemFont(ofSize:26,weight:.bold)
+        heading.textColor = NSColor(srgbRed:0.85,green:0.77,blue:1,alpha:1)
+        root.addArrangedSubview(heading)
         let refresh=NSButton(title:"Обновить",target:self,action:#selector(scan))
         connect.title="Подключить";connect.target=self;connect.action=#selector(toggle)
         save.title="Сохранить PNG";save.target=self;save.action=#selector(png);save.isEnabled=false
+        connect.bezelColor=NSColor(srgbRed:0.26,green:0.54,blue:0.42,alpha:1)
+        state.font = .monospacedSystemFont(ofSize:12,weight:.regular)
         let bar=NSStackView(views:[ports,refresh,connect,save]);root.addArrangedSubview(bar)
         screen.imageScaling = .scaleProportionallyUpOrDown;screen.wantsLayer=true;screen.layer?.backgroundColor=NSColor.black.cgColor
+        screen.layer?.cornerRadius=10;screen.layer?.masksToBounds=true
         root.addArrangedSubview(screen);root.addArrangedSubview(state)
         root.addArrangedSubview(NSTextField(labelWithString:"Стрелки · X/Z — A/B · Q/E — L/R · Enter/Shift — Start/Select · M — меню · F2 — сброс"))
         win.contentView=root;screen.widthAnchor.constraint(equalTo:root.widthAnchor,constant:-32).isActive=true

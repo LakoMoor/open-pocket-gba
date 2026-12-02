@@ -1,4 +1,8 @@
 module top(input sys_clk, s1, s2, uart_rx, output [1:0] led, output uart_tx, output lcd_scl,lcd_sda,lcd_rst,lcd_dc,lcd_cs,lcd_bl,
+           output sd_clk, inout sd_cmd, input sd_dat0, output sd_dat3,
+           output O_sdram_clk,O_sdram_cke,O_sdram_cs_n,O_sdram_ras_n,O_sdram_cas_n,O_sdram_wen_n,
+           output [3:0] O_sdram_dqm, output [10:0] O_sdram_addr, output [1:0] O_sdram_ba,
+           inout [31:0] IO_sdram_dq,
            output tmds_clk_p, tmds_clk_n, output [2:0] tmds_d_p,tmds_d_n);
     wire clk_p5, pixel_clk, locked;
     pll_hdmi480 pll(.clock_in(sys_clk), .pwrdn(1'b0), .clock_out(clk_p5), .locked(locked));
@@ -45,10 +49,26 @@ module top(input sys_clk, s1, s2, uart_rx, output [1:0] led, output uart_tx, out
         if (reset || restart) reset_count <= 15;
         else if (reset_count != 0) reset_count <= reset_count - 1'b1;
     end
-    gba_boot gba(.cpu_clk(pixel_clk), .cpu_step(cpu_step && (!opened || reset_count!=0)), .reset(reset || reset_count!=0),
+    wire scan, load_file, launched, write_req, write_ack, busy, sd_fetch, sd_read;
+    wire [7:0] file_index, write_data;
+    wire [63:0] filename;
+    wire [2:0] status;
+    wire [22:0] write_addr;
+    wire [20:0] sd_pc, sd_addr, lp_addr;
+    wire [31:0] sd_insn, sd_data, lp_wdata, lp_rdata;
+    wire [3:0] lp_be;
+    wire lp_req,lp_we,lp_ack,lp_rvalid;
+    sd_library card_reader(pixel_clk,reset,scan,load_file,file_index,sd_clk,sd_cmd,sd_dat0,sd_dat3,
+        status,filename,launched,write_req,write_addr,write_data,write_ack);
+    cart_bus bus(pixel_clk,reset,sd_fetch,sd_read,sd_pc,sd_addr,sd_insn,sd_data,busy,
+        write_req,write_addr,write_data,write_ack,lp_req,lp_we,lp_addr,lp_wdata,lp_be,lp_ack,lp_rvalid,lp_rdata);
+    sdram_ctrl #(.REFRESH_INTERVAL(200)) ram(.clk(pixel_clk),.resetn(!reset),.clk_sdram_p(~pixel_clk),
+        .cart_rd_strobe(1'b0),.cart_wr_strobe(1'b0),.cart_addr(23'd0),.cart_din(8'd0),.cart_dout(),
+        .lp_block(1'b0),.pd_en(1'b0),.sr_req(1'b0),.ready(),.*);
+    gba_boot gba(.cpu_clk(pixel_clk), .cpu_step(cpu_step && !busy && (!opened || reset_count!=0)), .reset(reset || reset_count!=0),
                  .pixel_clk(pixel_clk),.buttons(buttons),.cart_bank(bank),
-                 .x(x),.y(y),.vcount(line),.color(game),.passed(passed));
-    pocket_menu menu(pixel_clk,reset,menu_key || s1_sync[2],reset_key,pad,x,y,game,color,opened,restart,bank);
+                 .x(x),.y(y),.vcount(line),.color(game),.passed(passed),.sd_insn,.sd_data,.sd_fetch,.sd_read,.sd_pc,.sd_addr);
+    pocket_menu menu(pixel_clk,reset,menu_key || s1_sync[2],reset_key,pad,x,y,game,color,opened,restart,bank,status,filename,launched,scan,load_file,file_index);
     uart_frame capture(pixel_clk,reset,received && command=="V",color,read_x,read_y,borrow,uart_tx);
     wire [23:0] rgb = {color[4:0],color[4:2],color[9:5],color[9:7],color[14:10],color[14:12]};
     wire [2:0] tmds;

@@ -6,9 +6,9 @@ The original project history, GBC target and infrastructure are preserved.
 
 ## Pocket menu, LCD and PC remote
 
-[Open USB Studio](https://lakomoor.github.io/open-pocket-gba/) · [Download the desktop application and FPGA bitstream](https://github.com/LakoMoor/open-pocket-gba/releases/tag/pocket-usb-v0.2.0)
+[Open USB Studio](https://lakomoor.github.io/open-pocket-gba/) · [Download the desktop application and FPGA bitstream](https://github.com/LakoMoor/open-pocket-gba/releases/tag/pocket-usb-v0.3.0)
 
-The `gba_pocket` target boots a GBA BIOS, includes a three-cartridge library, and streams its display to a browser over USB. Open the on-board menu, navigate with the PC keyboard and save PNG screenshots in USB Studio. [Build, SRAM loading and controls](pocket/README.md).
+The `gba_pocket` target boots a GBA BIOS, reads GBA cartridges up to 8 MiB from a FAT16/FAT32 microSD card alongside three built-in demos, and streams its display to a browser over USB. Open the on-board menu, navigate with the PC keyboard and save PNG screenshots in USB Studio. [Build, SRAM loading and controls](pocket/README.md).
 
 ## SDRAM bring-up target
 

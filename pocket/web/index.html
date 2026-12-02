@@ -1,19 +1,41 @@
 <!doctype html>
-<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon192.png"><meta name="theme-color" content="#141518"><title>Open Pocket GBA · USB Studio</title>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon192.png">
+<meta name="theme-color" content="#19182a"><title>Open Pocket GBA · USB Studio</title>
 <style>
-:root{color-scheme:dark;font:16px/1.5 system-ui,sans-serif;background:#141518;color:#eee}
-body{max-width:760px;margin:5vh auto;padding:0 20px} header,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-h1{font-size:clamp(24px,5vw,36px);letter-spacing:-.05em;margin:0 auto 0 0}
-canvas{display:block;width:100%;aspect-ratio:3/2;background:#090a0d;image-rendering:pixelated;margin:16px 0;border-radius:4px}
-button{color:inherit;background:#282c32;border:1px solid #525660;border-radius:7px;padding:8px 13px;font:inherit;cursor:pointer;touch-action:none}
-button:disabled{opacity:.55} button:active,button.active{background:#505968} #connect{background:#c1e6d3;color:#13271e;border:0}
-small{display:block;color:#b8bdc6;margin-top:12px} #keys{margin-top:12px} 
-</style>
-<header><h1>Open Pocket GBA</h1><button id="connect">Подключить USB</button></header>
-<small id="status" role="status">Выберите последовательный порт платы.</small>
-<canvas id="screen" width="240" height="160" aria-label="Экран FPGA"></canvas>
-<nav id="keys" aria-label="Кнопки GBA"></nav>
-<small>Стрелки — крестовина · X/Z — A/B · Q/E — L/R · Enter/Shift — Start/Select · M — меню · F2 — сброс</small>
-<p><button id="save" disabled>Сохранить PNG</button></p>
-<script type="module" src="./studio.js"></script></html>
+:root{color-scheme:dark;font:16px/1.45 "Avenir Next","Segoe UI",sans-serif;background:#19182a;color:#f8f5ff}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 70% 0%,#39314c,transparent 58%)}
+main{max-width:980px;margin:auto;padding:clamp(20px,5vw,56px)}header,.toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+h1{font-size:clamp(28px,5vw,54px);line-height:1;letter-spacing:-.06em;margin:.2em 0 .45em}
+header small{font:600 12px/1.5 ui-monospace,monospace;color:#d4beff;letter-spacing:.15em}
+button{color:inherit;background:#403a56;border:1px solid #625874;border-radius:10px;padding:9px 15px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;touch-action:none}
+button:focus-visible,summary:focus-visible{outline:3px solid #f3cb83;outline-offset:3px}
+button:disabled{opacity:.5;cursor:default}button.active,button:active{transform:translateY(2px);background:#685c82}
+#connect{background:#a9efca;color:#172e28;border-color:#a9efca;font-weight:700}
+.console{margin:16px 0;padding:clamp(14px,3vw,30px);border:1px solid #675c79;border-radius:26px 26px 48px 26px;background:linear-gradient(145deg,#494156,#322d42);box-shadow:0 18px 48px #0f0c1966}
+.display{max-width:660px;margin:auto;background:#14141e;padding:clamp(8px,2vw,17px);border:1px solid #63596d;border-radius:12px;box-shadow:inset 0 2px 6px #0008}
+canvas{display:block;width:100%;aspect-ratio:3/2;background:#10141a;image-rendering:pixelated}
+#keys{display:grid;grid-template-columns:repeat(9,minmax(26px,1fr));grid-template-areas:"q q . . . . . e e" ". u . . . . . a ." "l . r . s t b . ." ". d . . m x . . .";gap:5px;max-width:620px;margin:18px auto 0}
+#keys button{min-height:34px;padding:4px;box-shadow:0 3px 0 #211d2a}
+#keys button:nth-child(5),#keys button:nth-child(6){border-radius:50%;background:#cdb4fa;color:#24192e}
+#keys button:nth-child(n+9){font-size:12px}#status{color:#d7cfe5;font-size:14px}details{margin-top:16px;color:#cfc6dc;font-size:14px}summary{cursor:pointer;width:fit-content}
+@media(max-width:500px){main{padding:16px 12px}.console{padding:12px}#keys{gap:3px;grid-template-columns:repeat(9,minmax(0,1fr))}#keys button:nth-child(n+9){font-size:10px}}
+#keys button:nth-child(1){grid-area:u}
+#keys button:nth-child(2){grid-area:d}
+#keys button:nth-child(3){grid-area:l}
+#keys button:nth-child(4){grid-area:r}
+#keys button:nth-child(5){grid-area:a}
+#keys button:nth-child(6){grid-area:b}
+#keys button:nth-child(7){grid-area:q}
+#keys button:nth-child(8){grid-area:e}
+#keys button:nth-child(9){grid-area:t}
+#keys button:nth-child(10){grid-area:s}
+#keys button:nth-child(11){grid-area:m}
+#keys button:nth-child(12){grid-area:x}
+</style></head><body><main>
+<header><div><small>USB STUDIO</small><h1>Open Pocket GBA</h1></div><button id="connect">Подключить USB</button></header>
+<section class="console" aria-label="Консоль"><div class="display"><canvas id="screen" width="240" height="160" aria-label="Экран FPGA"></canvas></div><nav id="keys" aria-label="Кнопки GBA"></nav></section>
+<div class="toolbar"><span id="status" role="status">Выберите последовательный порт платы.</span><button id="save" disabled>Сохранить PNG</button></div>
+<details><summary>Управление с клавиатуры</summary><p>Стрелки — крестовина · X/Z — A/B · Q/E — L/R · Enter/Shift — Start/Select · M — меню · F2 — сброс</p></details>
+</main><script type="module" src="./studio.js"></script></body></html>

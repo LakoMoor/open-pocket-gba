@@ -1,20 +1,26 @@
 // Pocket list menu. Both HDMI and the USB capture sample this compositor.
 module pocket_menu(input clk, reset, menu_key, reset_key, input [11:0] pad,
     input [7:0] x,y, input [14:0] game, output logic [14:0] color,
-    output logic opened, restart, output logic [1:0] cart);
-    localparam HOME=0, LIBRARY=1, DISPLAY=2, CONTROLS=3, INFO=4;
+    output logic opened, restart, output logic [1:0] cart,
+    input [2:0] sd_status, input [63:0] filename, input launched,
+    output logic scan, load_file, output logic [7:0] file_index);
+    localparam HOME=0, LIBRARY=1, DISPLAY=2, CONTROLS=3, INFO=4, CARD=5;
     reg [2:0] page, selected;
     reg scanlines;
     wire [7:0] keys = {reset_key,menu_key || (&pad[3:2]),pad[3],pad[0],pad[8],pad[7],pad[5],pad[4]};
     reg [7:0] prev;
     wire [7:0] press = keys & ~prev;
-    wire [2:0] last = page==HOME ? 5 : page==LIBRARY ? 2 : page==DISPLAY ? 1 : 0;
+    wire [2:0] last = page==HOME ? 5 : page==LIBRARY || page==CARD ? 3 : page==DISPLAY ? 1 : 0;
     always @(posedge clk) begin
         prev <= keys;
-        restart <= 0;
+        restart <= 0; scan <= 0; load_file <= 0;
         if (reset) begin
             opened <= 1; page <= HOME; selected <= 0; cart <= 0; scanlines <= 0;
-            prev <= 0;
+            prev <= 0; file_index <= 0;
+        end else if (launched) begin
+            cart <= 3; restart <= 1; opened <= 0;
+        end else if (page == CARD && sd_status == 1) begin
+            // Keep navigation and cartridge memory stable until the read finishes.
         end else if (press[7]) begin
             restart <= 1; opened <= 0;
         end else if (press[6]) begin
@@ -35,7 +41,17 @@ module pocket_menu(input clk, reset, menu_key, reset_key, input [11:0] pad,
                         4: page <= CONTROLS;
                         5: page <= INFO;
                     endcase
-                    LIBRARY: begin cart <= selected[1:0]; opened <= 0; restart <= 1; end
+                    LIBRARY: if (selected == 3) begin page <= CARD; file_index <= 0; scan <= 1; end
+                    else begin cart <= selected[1:0]; opened <= 0; restart <= 1; end
+                    CARD: case (selected)
+                        0: if (sd_status == 2) begin
+                            if (cart == 3) begin cart <= 0; restart <= 1; end
+                            load_file <= 1;
+                        end
+                        1: begin file_index <= file_index + 1'b1; scan <= 1; end
+                        2: begin file_index <= file_index == 0 ? 0 : file_index - 1'b1; scan <= 1; end
+                        3: begin file_index <= 0; scan <= 1; end
+                    endcase
                     DISPLAY: begin scanlines <= selected[0]; page <= HOME; end
                     default: page <= HOME;
                 endcase
@@ -65,6 +81,21 @@ module pocket_menu(input clk, reset, menu_key, reset_key, input [11:0] pad,
                 6: textline="Checkerboard        ";
                 8: textline="Shades              ";
                 10:textline="Stripes             ";
+                12:textline="Browse microSD      ";
+            endcase
+            CARD: case(line_id)
+                4: textline="MICROSD / FAT       ";
+                6: case(sd_status)
+                    1: textline="Reading card...     ";
+                    2: textline={"Play ",filename,".GBA   "};
+                    3: textline="End of library      ";
+                    4: textline="Check card / retry  ";
+                    5: textline="ROM size unsupported";
+                    default: textline="Card read error     ";
+                endcase
+                8: textline="Next file           ";
+                10:textline="Previous file       ";
+                12:textline="Rescan card         ";
             endcase
             DISPLAY: case(line_id)
                 4: textline="DISPLAY             ";
@@ -96,20 +127,27 @@ module pocket_menu(input clk, reset, menu_key, reset_key, input [11:0] pad,
     initial $readmemh("rtl/font8x8.hex", font);
     reg [7:0] glyph;
     reg [2:0] bit_x;
-    reg highlight, heading, stripe, inside_panel;
+    reg highlight, heading, stripe, inside_panel, masthead, footer, marker, rail;
     always @(posedge clk) begin
         glyph <= font[{letter[6:0],y[2:0]}];
         bit_x <= x[2:0];
         highlight <= x>=21 && x<219 && y>=47+16*selected && y<59+16*selected;
         heading <= line_id==4 || line_id==18;
         inside_panel <= x>=12 && x<228 && y>=7 && y<156;
+        masthead <= y<29;
+        footer <= y>=140;
+        marker <= x>=21 && x<25;
+        rail <= x>=12 && x<15;
         stripe <= y[0];
     end
     always_comb begin
         if (!opened) color = scanlines && stripe ? ((game >> 1) & 15'h3def) : game;
-        else if (glyph[3'd7-bit_x]) color = highlight ? 15'h1084 : heading ? 15'h6750 : 15'h7fff;
-        else if (highlight) color = 15'h7bdf;
-        else if (inside_panel) color = 15'h18c5;
-        else color = (game >> 2) & 15'h1ce7;
+        else if (glyph[3'd7-bit_x]) color = highlight ? 15'h2462 : heading ? 15'h6f78 : 15'h7fff;
+        else if (highlight) color = marker ? 15'h7fff : 15'h4799;
+        else if (rail && masthead) color = 15'h4799;
+        else if (masthead && inside_panel) color = 15'h4567;
+        else if (footer && inside_panel) color = 15'h3126;
+        else if (inside_panel) color = 15'h2484;
+        else color = 15'h1462;
     end
 endmodule

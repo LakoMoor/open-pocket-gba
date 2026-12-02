@@ -2,7 +2,7 @@
 
 This Tang Nano 20K target boots the Normmatt BIOS on GBATang's ARM/Thumb CPU. The board draws a Pocket-style menu on HDMI. USB Studio reads the board's 240×160 display and sends keypad events over the same USB-C cable.
 
-![Pocket menu captured from Tang Nano 20K over USB](img/pocket-menu-fpga.png)
+![Pocket menu captured over the board UART](img/pocket-menu-fpga.png)
 
 Hardware verification: loaded the release bitstream into SRAM, opened Library from the PC, selected Shades, waited for BIOS startup and returned to the menu over USB. Each capture contained all 160 ordered rows. [Library capture](img/pocket-library-fpga.png) · [Shades capture](img/shades-fpga.png).
 
@@ -38,7 +38,13 @@ python3 pocket/tools/capture_uart.py /dev/cu.usbserial-20230306211 menu.png
 
 Set TOOLS to the OSS CAD Suite directory when its binaries are outside PATH. Run the core regression with `pocket/sim/run.sh` and the UART/menu regression with `pocket/sim/menu.sh`. Regenerate the library from the included binaries with `python3 pocket/cart/library.py`.
 
-This configuration implements a compact BG0 tile renderer, IWRAM and KEYINPUT. The library uses fixed ROM banks and volatile display settings. Full-size ROM loading, SD, save states, audio, sprite and bitmap modes require further core work. OpenLara needs additional cartridge memory and hardware support.
+This configuration implements a compact BG0 tile renderer, IWRAM and KEYINPUT. The library includes three built-in ROM banks and an external SDRAM cartridge. Display settings are volatile. Save states, audio, sprite and bitmap modes require further core work. OpenLara requires further GBA hardware support.
+
+## Play from microSD
+
+Use a FAT16 or FAT32 card with 512-byte sectors. Put the uncompressed `.gba` files in its root directory. Open **Library → Browse microSD**. The first row shows the selected file by its FAT short name. Use **Next file** or **Previous file** to browse, **Play** to copy it into SDRAM and boot, or **Rescan card** after inserting a card. Up to 256 root entries with a GBA extension can be browsed. Each ROM must fit the board’s 8 MiB SDRAM. Loading replaces the previous external cartridge. The card interface only reads. The loader does not expand CPU or video compatibility. Try the included `pocket/roms/tests/shades.gba` first.
+
+The socket pinout and SDRAM controller come from Open Pocket GBC. The one-bit native SD host and FAT partition walker are adapted from [FPGA-SDcard-Reader](https://github.com/WangXuan95/FPGA-SDcard-Reader/tree/71d6b36f4df548b71dba1aa32a7ea14846fb5175). The GBA integration selects files by directory index, supports 8.3 aliases, checks lengths, and arbitrates SDRAM between the loader and both ARM memory ports. Run `pocket/sim/sd.sh` with Icarus Verilog and Verilator for the card and external cartridge regressions.
 
 ## Sources
 

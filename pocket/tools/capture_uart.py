@@ -42,7 +42,10 @@ try:
             raise SystemExit(f"Timeout waiting for ordered scanlines, got {len(rows)}")
         if not select.select([fd], [], [], 1)[0]:
             continue
-        buf.extend(os.read(fd, 4096))
+        try:
+            buf.extend(os.read(fd, 4096))
+        except BlockingIOError:
+            continue
         while len(buf) >= 5:
             start = buf.find(b"GBA1")
             if start == -1:
