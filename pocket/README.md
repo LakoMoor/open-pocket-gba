@@ -44,6 +44,8 @@ This configuration implements a compact BG0 tile renderer, IWRAM and KEYINPUT. T
 
 Use a FAT16 or FAT32 card with 512-byte sectors. Put the uncompressed `.gba` files in its root directory. Open **Library → Browse microSD**. The first row shows the selected file by its FAT short name. Use **Next file** or **Previous file** to browse, **Play** to copy it into SDRAM and boot, or **Rescan card** after inserting a card. Up to 256 root entries with a GBA extension can be browsed. Each ROM must fit the board’s 8 MiB SDRAM. Loading replaces the previous external cartridge. The card interface only reads. The loader does not expand CPU or video compatibility. Try the included `pocket/roms/tests/shades.gba` first.
 
+On a physical 8 GB FAT32 card the board enumerated and booted both Shades and Stripes. The UART capture of Shades matched the built-in reference pixel for pixel. macOS metadata can also appear under a short alias starting with an underscore. Select the entry named after the ROM. [Shades on microSD](img/sd-shades-selected.png) · [Shades output](img/sd-shades-fpga.png) · [Stripes output](img/sd-stripes-fpga.png).
+
 The socket pinout and SDRAM controller come from Open Pocket GBC. The one-bit native SD host and FAT partition walker are adapted from [FPGA-SDcard-Reader](https://github.com/WangXuan95/FPGA-SDcard-Reader/tree/71d6b36f4df548b71dba1aa32a7ea14846fb5175). The GBA integration selects files by directory index, supports 8.3 aliases, checks lengths, and arbitrates SDRAM between the loader and both ARM memory ports. Run `pocket/sim/sd.sh` with Icarus Verilog and Verilator for the card and external cartridge regressions.
 
 ## Sources
