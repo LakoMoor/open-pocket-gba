@@ -1,4 +1,4 @@
-module top(input sys_clk, s1, s2, uart_rx, output [1:0] led, output uart_tx,
+module top(input sys_clk, s1, s2, uart_rx, output [1:0] led, output uart_tx, output lcd_scl,lcd_sda,lcd_rst,lcd_dc,lcd_cs,lcd_bl,
            output tmds_clk_p, tmds_clk_n, output [2:0] tmds_d_p,tmds_d_n);
     wire clk_p5, pixel_clk, locked;
     pll_hdmi480 pll(.clock_in(sys_clk), .pwrdn(1'b0), .clock_out(clk_p5), .locked(locked));
@@ -32,8 +32,13 @@ module top(input sys_clk, s1, s2, uart_rx, output [1:0] led, output uart_tx,
     uart_pad #(.CLK_HZ(27000000)) remote(.clk(pixel_clk),.reset(reset),.rx(uart_rx),
         .div(12'd234),.pad(pad),.key_menu(menu_key),.key_reset(reset_key),.rx_seen(received),.rx_byte(command));
     wire [7:0] read_x, read_y;
-    wire [7:0] x = borrow ? read_x : cx / 3;
-    wire [7:0] y = borrow ? read_y : cy / 3;
+    wire lcd_read;
+    wire [7:0] lcd_x,lcd_y;
+    wire lcd_slot = (cy>=480 || (cx>=730 && cx<844)) && !borrow;
+    pocket_lcd lcd(pixel_clk,reset,lcd_slot,color,lcd_read,lcd_x,lcd_y,
+        lcd_scl,lcd_cs,lcd_dc,lcd_rst,lcd_sda,lcd_bl);
+    wire [7:0] x = borrow ? read_x : lcd_read ? lcd_x : cx / 3;
+    wire [7:0] y = borrow ? read_y : lcd_read ? lcd_y : cy / 3;
     wire [14:0] game;
     reg [3:0] reset_count;
     always @(posedge pixel_clk) begin

@@ -45,3 +45,24 @@ This configuration implements a compact BG0 tile renderer, IWRAM and KEYINPUT. T
 - [GBATang](https://github.com/nand2mario/gbatang/tree/a8f9d182053a8108a7859c35613794cae9b72319) supplies the CPU and open Normmatt BIOS. Vendor notices are included.
 - [Open Pocket GBC](https://github.com/LakoMoor/open-pocket-gbc/tree/865574cf0c5d9c5dfb2b850a8019dd04cab8979f) supplies the font, UART receiver, HDMI and Gowin board support.
 - [GBA Tests](https://github.com/jsmolka/gba-tests/tree/a7113b67e63f83a9b321696ddd7042ccfad6c881) supplies the MIT-licensed Shades and Stripes cartridges.
+
+## Desktop and hosted Studio
+
+[Launch USB Studio on GitHub Pages](https://lakomoor.github.io/open-pocket-gba/). In desktop Chrome or Edge, use the browser's Install app action for a standalone window. After the first online visit the installed web assets are available offline. The board remains connected to the client computer; capture and keypad traffic stay in the browser.
+
+On macOS, the release includes a separate native AppKit application. Extract the ZIP, open **Open Pocket GBA Studio**, select the USB serial channel and click **Подключить**. It supports the same keyboard controls and PNG capture without a browser. The distributed binary targets Apple Silicon, macOS 12 or later, and is ad-hoc signed. Use `pocket/desktop/build.sh` to build for the current Mac. Automated capture uses the executable inside the app bundle with `--capture /dev/cu.usbserial-… screen.png`.
+
+## ST7735S display
+
+The 1.44-inch, 128×128, 4-wire SPI ST7735S from Open Pocket GBC uses the same wiring. Power the 3.3 V module and connect ground. Pins below are FPGA package pin numbers, as labelled in the original board constraints.
+
+| Module signal | Nano 20K pin |
+|---|---|
+| SCL / SCK | 73 |
+| SDA / MOSI | 74 |
+| RES | 71 |
+| DC | 72 |
+| CS | 53 |
+| BL control | 52 |
+
+The LCD displays the same composed game/menu at 128×85 with black borders. The controller sends RGB565 over 13.5 MHz SPI, uses offsets (2, 3) and MADCTL 0xC8. It reads pixels during HDMI blanking and yields to USB capture. The panel needs no additional frame buffer. Run `pocket/sim/lcd.sh` to decode a full 16,384-pixel SPI frame and check scaling, color order and arbitration stalls. Physical panel appearance has not been independently observed.
