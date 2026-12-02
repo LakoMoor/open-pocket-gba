@@ -102,3 +102,5 @@ async function start() {
 connect.onclick=async()=>{if(reader){closing=true;connect.disabled=true;await reader.cancel();}else await start();};
 save.onclick=()=>{const link=document.createElement("a");link.download="open-pocket-gba.png";link.href=canvas.toDataURL();link.click();};
 if(!navigator.serial){connect.disabled=true;status.textContent="Откройте Studio в настольном Chrome или Edge через localhost или HTTPS.";}
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(()=>{});
