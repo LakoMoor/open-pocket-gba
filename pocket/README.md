@@ -38,7 +38,23 @@ python3 pocket/tools/capture_uart.py /dev/cu.usbserial-20230306211 menu.png
 
 Set TOOLS to the OSS CAD Suite directory when its binaries are outside PATH. Run the core regression with `pocket/sim/run.sh` and the UART/menu regression with `pocket/sim/menu.sh`. Regenerate the library from the included binaries with `python3 pocket/cart/library.py`.
 
-This configuration implements a compact BG0 tile renderer, IWRAM and KEYINPUT. The library includes three built-in ROM banks and an external SDRAM cartridge. Display settings are volatile. Save states, audio, sprite and bitmap modes require further core work. OpenLara requires further GBA hardware support.
+This configuration implements a compact BG0 tile renderer, IWRAM and KEYINPUT. The library includes three built-in ROM banks and an external SDRAM cartridge. Display settings are volatile. Save states, Direct Sound FIFO/DMA, sprite and bitmap modes require further core work. OpenLara requires further GBA hardware support.
+
+## Program the board from macOS Studio
+
+Select the USB serial channel for the target board, then **Прошить плату…**. Choose the included release bitstream (open Normmatt BIOS) or browse for a Tang Nano 20K `.fs` file. **Загрузить в SRAM** replaces the running design until power is removed. **Записать во Flash…** replaces the startup design after a second confirmation and requests verification. Keep the USB cable attached until the log reports completion. Studio uses the serial number of the selected Sipeed bridge, releases the UART for programming, and reconnects a previously active session. The release includes openFPGALoader, libftdi and libusb. The browser Studio uses Web Serial for playback and controls; board programming is available in the native Mac app.
+
+To build the Mac app, install openFPGALoader and Xcode command line tools. Set `STUDIO_RELEASE_BITSTREAM` to the public bitstream to include it in the app. A build without this setting uses the file picker.
+
+![Native Studio with a live FPGA picture](img/studio4-mac.png)
+
+## Live picture and audio
+
+Studio 0.4 retains the previous frame and updates changed 240-pixel rows. It displays the rate of complete FPGA scans. A still frame can complete with a four-byte marker, while a scrolling picture or a full refresh takes more bandwidth. The FPGA periodically refreshes the entire image. On the physical board the menu measured 58.2 scans/s at 1.5 Mbaud, with the first full picture after 89 ms. The previous full-frame protocol measured 1.7 frames/s on the same menu. These measurements describe a mostly static image; motion and frequent full redraws consume more bandwidth. Native Studio probes 1.5 Mbaud, with a timed fallback to 115200 baud. In web Studio choose the USB speed before connecting. Both clients support legacy full-frame firmware.
+
+The GBA memory bus drives the four-channel Game Boy PSG from Open Pocket GBC (two pulse channels, wave and noise). A byte-lane adapter translates GBA register writes. The FPGA mixes mono unsigned PCM and inserts 32-sample packets between rows. Turbo mode samples at approximately 16 kHz, and compatible mode samples at 4 kHz. Menu button clicks also come from the FPGA. The current GBA target supports PSG register writes; Direct Sound sample FIFOs, DMA playback, and GBA-specific wave bank switching are still outside this target. Audio plays through the computer.
+
+At the default UART rate `J` starts the compatible stream. For turbo, send `W` at 115200, change the host to 1500000 and send `J`. Each subsequent `J` requests a full refresh. `~` keeps the link alive; `!` or two seconds of silence releases the link. Packets are `GBA1` + row + RLE triples, `GBF1` (frame end) and `GBS1` + length 32 + 32 unsigned PCM samples. Run `pocket/sim/av.sh` for waveform and packet regressions, and `node sim/studio.mjs` from the pocket directory to check the web decoder.
 
 ## DualShock controller
 

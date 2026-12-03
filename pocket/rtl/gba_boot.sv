@@ -2,7 +2,7 @@
 module gba_boot(input cpu_clk, cpu_step, reset, pixel_clk, input [7:0] x, y,
                 input [1:0] cart_bank, input [9:0] buttons, input [7:0] vcount, output [14:0] color, output reg passed,
                 input [31:0] sd_insn, sd_data, output sd_fetch, sd_read,
-                output [20:0] sd_pc, sd_addr);
+                output [20:0] sd_pc, sd_addr, output audio_write, output [7:0] audio_addr, output [31:0] audio_word, output [3:0] audio_be);
     wire [31:0] pc, addr, wd;
     wire cpu_fetch, cpu_access, wr;
     wire fetch = cpu_step && cpu_fetch;
@@ -53,6 +53,10 @@ module gba_boot(input cpu_clk, cpu_step, reset, pixel_clk, input [7:0] x, y,
     reg [31:0] io_q;
     reg [15:0] dispcnt, bg0cnt;
     wire write = access_en && wr && !reset;
+    assign audio_write=write && addr[31:8]==24'h040000;
+    assign audio_addr=addr[7:0];
+    assign audio_word=wd;
+    assign audio_be=be;
     wire iw_write = write && addr[27:24] == 3;
     always @(posedge cpu_clk) begin
         if (access_en) begin

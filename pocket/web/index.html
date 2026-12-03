@@ -33,9 +33,10 @@ canvas{display:block;width:100%;aspect-ratio:3/2;background:#10141a;image-render
 #keys button:nth-child(10){grid-area:s}
 #keys button:nth-child(11){grid-area:m}
 #keys button:nth-child(12){grid-area:x}
+select{background:#282535;color:inherit;border:1px solid #625874;padding:9px;border-radius:10px;font:inherit}
 </style></head><body><main>
-<header><div><small>USB STUDIO</small><h1>Open Pocket GBA</h1></div><button id="connect">Подключить USB</button></header>
+<header><div><small>USB STUDIO</small><h1>Open Pocket GBA</h1></div><div class="toolbar"><select id="rate" aria-label="Скорость USB"><option value="115200">Совместимая скорость</option><option value="1500000">Турбо · 1,5 Мбод</option></select><button id="connect">Подключить USB</button></div></header>
 <section class="console" aria-label="Консоль"><div class="display"><canvas id="screen" width="240" height="160" aria-label="Экран FPGA"></canvas></div><nav id="keys" aria-label="Кнопки GBA"></nav></section>
-<div class="toolbar"><span id="status" role="status">Выберите последовательный порт платы.</span><button id="save" disabled>Сохранить PNG</button></div>
+<div class="toolbar"><span id="status" role="status">Выберите последовательный порт платы.</span><button id="sound">Выключить звук</button><button id="save" disabled>Сохранить PNG</button></div>
 <details><summary>Управление с клавиатуры</summary><p>Стрелки — крестовина · X/Z — A/B · Q/E — L/R · Enter/Shift — Start/Select · M — меню · F2 — сброс</p></details>
 </main><script type="module" src="./studio.js"></script></body></html>

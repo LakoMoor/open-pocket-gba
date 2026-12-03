@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 if [[ -n ${TOOLS:-} ]]; then export PATH="$TOOLS/bin:$PATH"; fi
 mkdir -p build
 yosys -Q -l build/synth.log -p '
-  read_verilog rtl/bios_rom.v vendor/gbatang/gba_cpu*.v
+  read_verilog vendor/open-pocket-gbc/gbc_snd.v rtl/bios_rom.v vendor/gbatang/gba_cpu*.v
   read_verilog vendor/open-pocket-gbc/pll_hdmi480.v
   read_slang --top top vendor/open-pocket-gbc/gowin_prims.v vendor/sd-reader/*.v vendor/open-pocket-gbc/*.sv rtl/*.sv
   synth_gowin -top top -family gw2a -json build/synth.json

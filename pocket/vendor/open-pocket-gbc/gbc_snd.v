@@ -1,0 +1,1 @@
+../../../rtl/gen/gbc_snd.v

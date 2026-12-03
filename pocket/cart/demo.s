@@ -4,6 +4,15 @@
 .global _start
 _start:
     ldr r0, =0x04000000
+    @ Play a short PSG pulse so the USB audio path can be checked on the board.
+    mov r1, #0x80
+    strb r1, [r0, #0x84]    @ Master enable
+    ldr r1, =0x2277
+    strh r1, [r0, #0x80]    @ Pulse 2 to both outputs
+    ldr r1, =0xc280
+    strh r1, [r0, #0x68]    @ Half duty, falling envelope
+    ldr r1, =0xc6d6
+    strh r1, [r0, #0x6c]    @ Trigger with length enabled (440 Hz)
     mov r1, #0x0100
     strh r1, [r0]           @ Mode 0, BG0 enabled
     mov r1, #0x1e00
