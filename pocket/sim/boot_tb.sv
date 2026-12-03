@@ -5,7 +5,7 @@ module boot_tb;
     wire passed;
     wire [14:0] color;
     bit [7:0] x=0, y=0, vcount=0;
-    gba_boot dut(.cpu_clk(clk),.cpu_step(step),.pixel_clk(clk),.reset(reset),.x(x),.y(y),.buttons(10'd0),.cart_bank(2'd0),.vcount(vcount),.color(color),.passed(passed));
+    gba_boot dut(.no_cart(1'b0),.cpu_clk(clk),.cpu_step(step),.pixel_clk(clk),.reset(reset),.x(x),.y(y),.buttons(10'd0),.cart_bank(2'd0),.vcount(vcount),.color(color),.passed(passed));
     initial begin
         repeat (8) @(negedge clk);
         reset=0;

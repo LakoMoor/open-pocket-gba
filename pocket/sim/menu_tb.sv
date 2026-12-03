@@ -4,11 +4,11 @@ module menu_tb;
     wire [11:0] pad;
     wire received; wire [7:0] command;
     wire menu_key,reset_key,opened,restart,borrow,tx;
-    wire [1:0] bank;
+    wire [1:0] bank;wire cart_present;
     wire [7:0] x,y;
     wire [14:0] color;
     uart_pad #(.CLK_HZ(27000000)) remote(clk,reset,rx,12'd234,pad,menu_key,reset_key,received,command);
-    pocket_menu menu(clk,reset,menu_key,reset_key,pad,x,y,15'h1234,color,opened,restart,bank,3'd0,64'd0,1'b0,,,,1'b0);
+    pocket_menu menu(clk,reset,menu_key,reset_key,pad,x,y,15'h1234,color,opened,restart,bank,3'd0,64'd0,1'b0,,,,1'b0,cart_present);
     uart_frame capture(clk,reset,received && command=="V",color,x,y,borrow,tx);
     task send(input byte data);
         @(negedge clk); rx=0; repeat(234) @(negedge clk);
@@ -26,6 +26,8 @@ module menu_tb;
     initial begin
         file=$fopen("build/menu.bgr555","wb");
         repeat(5) @(negedge clk); reset=0;
+        if(opened || cart_present) $fatal(1,"BIOS starts with menu closed");
+        send("M");send("m");
         fork
             send("V");
         join_none
@@ -48,7 +50,7 @@ module menu_tb;
         end
         $fclose(file);
         send("A");send("a");send("D");send("d");send("A");send("a");
-        if(opened || bank!=1) $fatal(1,"library selection");
+        if(opened || !cart_present || bank!=1) $fatal(1,"library selection");
         send("M");send("m");
         if(!opened) $fatal(1,"remote menu");
         $display("PASS: UART pixels, menu navigation, library bank and reopen");

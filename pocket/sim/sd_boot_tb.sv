@@ -31,7 +31,7 @@ module sd_boot_tb;
     cart_bus bus(clk,reset,fetch,read_req,pc,addr,insn,data,busy,1'b0,23'd0,8'd0,,
                  req,we,word_addr,,,ack,valid,rdata);
     reg [7:0] line;
-    gba_boot gba(.cpu_clk(clk),.cpu_step(step && !busy),.reset,.pixel_clk(clk),.x(8'd0),.y(8'd0),
+    gba_boot gba(.no_cart(1'b0),.cpu_clk(clk),.cpu_step(step && !busy),.reset,.pixel_clk(clk),.x(8'd0),.y(8'd0),
         .cart_bank(2'd3),.buttons(10'd0),.vcount(line),.color(),.passed,
         .sd_insn(insn),.sd_data(data),.sd_fetch(fetch),.sd_read(read_req),.sd_pc(pc),.sd_addr(addr));
     initial begin

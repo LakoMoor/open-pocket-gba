@@ -18,7 +18,7 @@ python3 -m http.server 18765 --bind 127.0.0.1 --directory pocket/web
 
 Open [USB Studio](http://127.0.0.1:18765) in desktop Chrome or Edge, click **Подключить USB** and select the serial interface of the board (normally the second FT2232 channel). A serial monitor must release the port before Studio connects. SRAM loading lasts until the next power cycle.
 
-The Pocket menu starts open. The Library has three embedded cartridges: Checkerboard, Shades and Stripes. A launches the selected entry through BIOS reset. Display selects Sharp or Scanlines; Controls and Info give on-board help. Menu navigation pauses the CPU. S1 or M toggles the menu, B backs out, Enter resumes, F2 restarts the cartridge. S2 resets the whole target to the home menu.
+After power-on or S2 reset, the CPU starts the BIOS with no cartridge selected. Open the Pocket menu with S1, M, Triangle, or Select + Start, then select a cartridge in Library. F2 and Restart run the BIOS again with the current cartridge selection. With an absent cartridge the GBA bus returns its halfword-address open-bus pattern. The personal BIOS boot display is limited by the current PPU implementation. The Library has three embedded cartridges: Checkerboard, Shades and Stripes. A launches the selected entry through BIOS reset. Display selects Sharp or Scanlines; Controls and Info give on-board help. Menu navigation pauses the CPU. S1 or M toggles the menu, B backs out, Enter resumes, F2 restarts the cartridge. S2 resets the whole target to the home menu.
 
 | PC input | GBA |
 |---|---|

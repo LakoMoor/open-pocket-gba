@@ -2,7 +2,7 @@
 module gba_boot(input cpu_clk, cpu_step, reset, pixel_clk, input [7:0] x, y,
                 input [1:0] cart_bank, input [9:0] buttons, input [7:0] vcount, output [14:0] color, output reg passed,
                 input [31:0] sd_insn, sd_data, output sd_fetch, sd_read,
-                output [20:0] sd_pc, sd_addr, output audio_write, output [7:0] audio_addr, output [31:0] audio_word, output [3:0] audio_be);
+                output [20:0] sd_pc, sd_addr, output audio_write, output [7:0] audio_addr, output [31:0] audio_word, output [3:0] audio_be, input no_cart);
     wire [31:0] pc, addr, wd;
     wire cpu_fetch, cpu_access, wr;
     wire fetch = cpu_step && cpu_fetch;
@@ -40,12 +40,12 @@ module gba_boot(input cpu_clk, cpu_step, reset, pixel_clk, input [7:0] x, y,
         cart_selected <= pc[27:25] >= 4 && pc[27:25] <= 6;
         cart_insn <= cart[fetch_word];
     end
-    wire external_cart = cart_bank == 3;
+    wire external_cart = cart_bank == 3 && !no_cart;
     assign sd_pc = pc[22:2];
     assign sd_addr = addr[22:2];
     assign sd_fetch = external_cart && fetch && pc[27:25] >= 4 && pc[27:25] <= 6;
     assign sd_read = external_cart && access_en && !wr && addr[27:25] >= 4 && addr[27:25] <= 6;
-    assign insn = cart_selected ? (external_cart ? sd_insn : cart_insn) : bios_fetch;
+    assign insn = cart_selected ? (no_cart ? {pc[16:1]+16'd1,pc[16:1]} : external_cart ? sd_insn : cart_insn) : bios_fetch;
 
     reg [31:0] iwram [0:8191];
     reg [31:0] iw_q, cart_q;
@@ -85,7 +85,7 @@ module gba_boot(input cpu_clk, cpu_step, reset, pixel_clk, input [7:0] x, y,
         0: rd = bios_q;
         3: rd = iw_q;
         4: rd = io_q;
-        8,9,10,11,12,13: rd = external_cart ? sd_data : cart_q;
+        8,9,10,11,12,13: rd = no_cart ? {addr[16:1]+16'd1,addr[16:1]} : external_cart ? sd_data : cart_q;
         default: rd = 0;
     endcase
 

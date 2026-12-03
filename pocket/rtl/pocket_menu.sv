@@ -3,7 +3,7 @@ module pocket_menu(input clk, reset, menu_key, reset_key, input [11:0] pad,
     input [7:0] x,y, input [14:0] game, output logic [14:0] color,
     output logic opened, restart, output logic [1:0] cart,
     input [2:0] sd_status, input [63:0] filename, input launched,
-    output logic scan, load_file, output logic [7:0] file_index, input controller_connected);
+    output logic scan, load_file, output logic [7:0] file_index, input controller_connected, output logic cart_present);
     localparam HOME=0, LIBRARY=1, DISPLAY=2, CONTROLS=3, INFO=4, CARD=5;
     reg [2:0] page, selected;
     reg scanlines;
@@ -15,10 +15,10 @@ module pocket_menu(input clk, reset, menu_key, reset_key, input [11:0] pad,
         prev <= keys;
         restart <= 0; scan <= 0; load_file <= 0;
         if (reset) begin
-            opened <= 1; page <= HOME; selected <= 0; cart <= 0; scanlines <= 0;
+            opened <= 0; cart_present <= 0; page <= HOME; selected <= 0; cart <= 0; scanlines <= 0;
             prev <= 0; file_index <= 0;
         end else if (launched) begin
-            cart <= 3; restart <= 1; opened <= 0;
+            cart_present <= 1; cart <= 3; restart <= 1; opened <= 0;
         end else if (page == CARD && sd_status == 1) begin
             // Keep navigation and cartridge memory stable until the read finishes.
         end else if (press[7]) begin
@@ -42,10 +42,10 @@ module pocket_menu(input clk, reset, menu_key, reset_key, input [11:0] pad,
                         5: page <= INFO;
                     endcase
                     LIBRARY: if (selected == 3) begin page <= CARD; file_index <= 0; scan <= 1; end
-                    else begin cart <= selected[1:0]; opened <= 0; restart <= 1; end
+                    else begin cart_present <= 1; cart <= selected[1:0]; opened <= 0; restart <= 1; end
                     CARD: case (selected)
                         0: if (sd_status == 2) begin
-                            if (cart == 3) begin cart <= 0; restart <= 1; end
+                            if (cart == 3) begin cart_present <= 0; cart <= 0; restart <= 1; end
                             load_file <= 1;
                         end
                         1: begin file_index <= file_index + 1'b1; scan <= 1; end

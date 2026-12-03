@@ -5,11 +5,11 @@ module psx_tb;
     wire sck,select_n,mosi,connected;
     wire [11:0] pad;
     wire [1:0] cart;
-    wire opened;
+    wire opened;wire present;
     psx_pad #(.HALF_PERIOD(6),.POLL_CLOCKS(4096)) dut(clk,reset,miso,sck,select_n,mosi,connected,pad);
     pocket_menu menu(.clk,.reset,.menu_key(pad[9]),.reset_key(1'b0),.pad,.x(8'd0),.y(8'd0),
         .game(15'd0),.opened,.cart,.sd_status(3'd0),.filename(64'd0),.launched(1'b0),
-        .controller_connected(connected));
+        .controller_connected(connected),.cart_present(present));
     task poll(input byte mode,marker,lo,hi,input [11:0] expected,input bit online);
         int length;
         byte response,command;
@@ -34,6 +34,7 @@ module psx_tb;
     endtask
     initial begin
         repeat(5) @(negedge clk); reset=0;
+        force menu.menu_key=1;repeat(2) @(negedge clk);release menu.menu_key;repeat(2) @(negedge clk);
         poll('hff,'hff,'hff,'hff,0,0);
         poll('h41,'h5a,'hff,'hdf,'h100,1); // Circle opens library
         poll('h41,'h5a,'hff,'hff,0,1);

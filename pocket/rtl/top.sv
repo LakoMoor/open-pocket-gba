@@ -28,6 +28,7 @@ module top(input sys_clk, s1, s2, uart_rx, output [1:0] led, output uart_tx, out
     wire passed;
     wire borrow, menu_key, reset_key, opened, restart;
     wire [1:0] bank;
+    wire cart_present;
     wire [11:0] uart_keys, controller_keys;
     wire [11:0] pad = uart_keys | controller_keys;
     wire connected;
@@ -91,8 +92,8 @@ module top(input sys_clk, s1, s2, uart_rx, output [1:0] led, output uart_tx, out
     gba_psg sound(pixel_clk,reset || reset_count!=0,audio_write,audio_addr,audio_be,audio_word,apu_busy,pcm);
     gba_boot gba(.cpu_clk(pixel_clk), .cpu_step(cpu_step && !apu_busy && !busy && (!opened || reset_count!=0)), .reset(reset || reset_count!=0),
                  .pixel_clk(pixel_clk),.buttons(buttons),.cart_bank(bank),
-                 .x(x),.y(y),.vcount(line),.color(game),.passed(passed),.sd_insn,.sd_data,.sd_fetch,.sd_read,.sd_pc,.sd_addr,.audio_write,.audio_addr,.audio_word,.audio_be);
-    pocket_menu menu(pixel_clk,reset,menu_key || s1_sync[2] || controller_keys[9],reset_key,pad,x,y,game,color,opened,restart,bank,status,filename,launched,scan,load_file,file_index,connected);
+                 .x(x),.y(y),.vcount(line),.color(game),.passed(passed),.sd_insn,.sd_data,.sd_fetch,.sd_read,.sd_pc,.sd_addr,.audio_write,.audio_addr,.audio_word,.audio_be,.no_cart(!cart_present));
+    pocket_menu menu(pixel_clk,reset,menu_key || s1_sync[2] || controller_keys[9],reset_key,pad,x,y,game,color,opened,restart,bank,status,filename,launched,scan,load_file,file_index,connected,cart_present);
     wire [7:0] lx,ly,sx,sy;
     wire legacy_slot,studio_slot,legacy_tx,studio_tx;
     assign read_x=streaming ? sx : lx;
