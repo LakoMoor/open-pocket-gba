@@ -40,6 +40,14 @@ Set TOOLS to the OSS CAD Suite directory when its binaries are outside PATH. Run
 
 This configuration implements a compact BG0 tile renderer, IWRAM and KEYINPUT. The library includes three built-in ROM banks and an external SDRAM cartridge. Display settings are volatile. Save states, Direct Sound FIFO/DMA, sprite and bitmap modes require further core work. OpenLara requires further GBA hardware support.
 
+Local builds can set `STUDIO_BIOS_LABEL` when packaging a personal bitstream. Studio displays that label before installing the firmware. The locally preserved personal BIOS and derived bitstreams are kept under `build/private-bios`.
+
+## Store a game from Studio
+
+In the native Mac app select the board and click **Загрузить игру…**. Choose an uncompressed `.gba` up to **6 MiB minus 16 bytes**. After confirmation Studio writes one saved cartridge into the board's Winbond W25Q64 Flash and installs the included public firmware. This replaces the previous saved ROM and the startup FPGA image. Both writes use verification. The game remains after unplugging USB and is copied into SDRAM on startup.
+
+Flash layout is FPGA configuration at offset 0, reserved space below 2 MiB, and the saved ROM at `0x200000` through the end of the 8 MiB chip. The 16-byte `GBAR` header contains little-endian length, CRC32 and format version 1. The FPGA checks bounds and CRC before launching. An empty or damaged slot leaves the BIOS running without a cartridge. This stores the ROM; game save RAM is still outside the compact GBA target. CPU and video compatibility limits still apply.
+
 ## Program the board from macOS Studio
 
 Select the USB serial channel for the target board, then **Прошить плату…**. Choose the included release bitstream (open Normmatt BIOS) or browse for a Tang Nano 20K `.fs` file. **Загрузить в SRAM** replaces the running design until power is removed. **Записать во Flash…** replaces the startup design after a second confirmation and requests verification. Keep the USB cable attached until the log reports completion. Studio uses the serial number of the selected Sipeed bridge, releases the UART for programming, and reconnects a previously active session. The release includes openFPGALoader, libftdi and libusb. The browser Studio uses Web Serial for playback and controls; board programming is available in the native Mac app.

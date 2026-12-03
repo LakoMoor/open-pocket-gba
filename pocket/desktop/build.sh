@@ -18,6 +18,7 @@ python3 desktop/bundle-loader.py "$app/Contents/Resources"
 firmware="$app/Contents/Resources/open-pocket-gba.fs"
 if [[ -n ${STUDIO_RELEASE_BITSTREAM:-} ]]; then
     cp "$STUDIO_RELEASE_BITSTREAM" "$firmware"
+    printf '%s' "${STUDIO_BIOS_LABEL:-Открытый BIOS Normmatt}" > "$app/Contents/Resources/firmware-bios.txt"
 elif [[ -f "$firmware" ]]; then
     unlink "$firmware"
 fi

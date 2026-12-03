@@ -64,13 +64,13 @@ module pocket_menu(input clk, reset, menu_key, reset_key, input [11:0] pad,
     wire [4:0] line_id = y[7:3];
     always_comb begin
         textline = 0;
-        if (line_id == 2) textline = "OPEN POCKET GBA     ";
+        if (line_id == 2) textline = "POCKET          GBA ";
         else if (line_id == 18) textline = "A SELECT   B BACK   ";
         else case (page)
             HOME: case(line_id)
-                4: textline="SYSTEM MENU         ";
-                6: textline="Library             ";
-                8: textline="Resume              ";
+                4: textline="HOME                ";
+                6: textline="Game library        ";
+                8: textline="Continue            ";
                 10:textline="Restart             ";
                 12:textline="Display             ";
                 14:textline="Controls            ";
@@ -117,7 +117,8 @@ module pocket_menu(input clk, reset, menu_key, reset_key, input [11:0] pad,
                 8: textline="Tang Nano 20K       ";
                 10:textline="ARM / Thumb         ";
                 12:textline="Normmatt BIOS       ";
-                14:textline="240 x 160           ";
+                14:textline="Flash ROM / 6 MiB   ";
+                16:textline="240 x 160 / USB     ";
             endcase
         endcase
     end
@@ -128,26 +129,36 @@ module pocket_menu(input clk, reset, menu_key, reset_key, input [11:0] pad,
     reg [7:0] glyph;
     reg [2:0] bit_x;
     reg highlight, heading, stripe, inside_panel, masthead, footer, marker, rail;
+    reg row_band, divider_line, emblem, status_dot;
+    wire [7:0] focus_top=46+16*selected;
     always @(posedge clk) begin
         glyph <= font[{letter[6:0],y[2:0]}];
         bit_x <= x[2:0];
-        highlight <= x>=21 && x<219 && y>=47+16*selected && y<59+16*selected;
+        highlight <= x>=24 && x<216 && y>=focus_top && y<focus_top+13 &&
+            ((x>=26 && x<214) || (y>focus_top && y<focus_top+12));
+        row_band <= x>=24 && x<216 && y>=46 && y<139 && !y[3];
+        divider_line <= y==29 && x>=24 && x<216;
+        emblem <= x>=12 && x<22 && y>=15 && y<25 && (x[2:0]==4 || y[2:0]==4);
+        status_dot <= x>=219 && x<223 && y>=18 && y<22;
         heading <= line_id==4 || line_id==18;
-        inside_panel <= x>=12 && x<228 && y>=7 && y<156;
-        masthead <= y<29;
-        footer <= y>=140;
-        marker <= x>=21 && x<25;
+        inside_panel <= x>=8 && x<232 && y>=8 && y<154;
+        masthead <= y<30;
+        footer <= y>=141;
+        marker <= x>=24 && x<27;
         rail <= x>=12 && x<15;
         stripe <= y[0];
     end
     always_comb begin
         if (!opened) color = scanlines && stripe ? ((game >> 1) & 15'h3def) : game;
-        else if (glyph[3'd7-bit_x]) color = highlight ? 15'h2462 : heading ? 15'h6f78 : 15'h7fff;
-        else if (highlight) color = marker ? 15'h7fff : 15'h4799;
-        else if (rail && masthead) color = 15'h4799;
-        else if (masthead && inside_panel) color = 15'h4567;
-        else if (footer && inside_panel) color = 15'h3126;
-        else if (inside_panel) color = 15'h2484;
-        else color = 15'h1462;
+        else if (glyph[3'd7-bit_x]) color = highlight ? 15'h1442 : heading ? 15'h4e73 : 15'h7bde;
+        else if (highlight) color = marker ? 15'h7fff : 15'h5f5a;
+        else if (emblem) color = 15'h5f5a;
+        else if (status_dot) color = controller_connected ? 15'h5f5a : 15'h318c;
+        else if (divider_line) color = 15'h318c;
+        else if (masthead && inside_panel) color = 15'h1863;
+        else if (footer && inside_panel) color = 15'h1c84;
+        else if (row_band) color = 15'h1c84;
+        else if (inside_panel) color = 15'h1863;
+        else color = 15'h1042;
     end
 endmodule

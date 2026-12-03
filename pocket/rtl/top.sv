@@ -1,4 +1,5 @@
 module top(input sys_clk, s1, s2, uart_rx, output [1:0] led, output uart_tx, output lcd_scl,lcd_sda,lcd_rst,lcd_dc,lcd_cs,lcd_bl,
+           output flash_cs_n,flash_clk,flash_mosi,input flash_miso,
            output ds_clk, ds_cs, ds_mosi, input ds_miso,
            output sd_clk, inout sd_cmd, input sd_dat0, output sd_dat3,
            output O_sdram_clk,O_sdram_cke,O_sdram_cs_n,O_sdram_ras_n,O_sdram_cas_n,O_sdram_wen_n,
@@ -69,6 +70,7 @@ module top(input sys_clk, s1, s2, uart_rx, output [1:0] led, output uart_tx, out
         if (reset || restart) reset_count <= 15;
         else if (reset_count != 0) reset_count <= reset_count - 1'b1;
     end
+    wire flash_loading,flash_launched,flash_req;
     wire scan, load_file, launched, write_req, write_ack, busy, sd_fetch, sd_read;
     wire [7:0] file_index, write_data;
     wire [63:0] filename;
@@ -79,9 +81,12 @@ module top(input sys_clk, s1, s2, uart_rx, output [1:0] led, output uart_tx, out
     wire [3:0] lp_be;
     wire lp_req,lp_we,lp_ack,lp_rvalid;
     sd_library card_reader(pixel_clk,reset,scan,load_file,file_index,sd_clk,sd_cmd,sd_dat0,sd_dat3,
-        status,filename,launched,write_req,write_addr,write_data,write_ack);
+        status,filename,launched,write_req,write_addr,write_data,write_ack && !flash_loading);
+    wire [22:0] flash_addr;wire [7:0] flash_data;
+    flash_cart stored(pixel_clk,reset,flash_miso,flash_clk,flash_mosi,flash_cs_n,
+        flash_loading,flash_launched,flash_req,flash_addr,flash_data,write_ack && flash_loading);
     cart_bus bus(pixel_clk,reset,sd_fetch,sd_read,sd_pc,sd_addr,sd_insn,sd_data,busy,
-        write_req,write_addr,write_data,write_ack,lp_req,lp_we,lp_addr,lp_wdata,lp_be,lp_ack,lp_rvalid,lp_rdata);
+        flash_loading ? flash_req : write_req,flash_loading ? flash_addr : write_addr,flash_loading ? flash_data : write_data,write_ack,lp_req,lp_we,lp_addr,lp_wdata,lp_be,lp_ack,lp_rvalid,lp_rdata);
     sdram_ctrl #(.REFRESH_INTERVAL(200)) ram(.clk(pixel_clk),.resetn(!reset),.clk_sdram_p(~pixel_clk),
         .cart_rd_strobe(1'b0),.cart_wr_strobe(1'b0),.cart_addr(23'd0),.cart_din(8'd0),.cart_dout(),
         .lp_block(1'b0),.pd_en(1'b0),.sr_req(1'b0),.ready(),.*);
@@ -90,10 +95,10 @@ module top(input sys_clk, s1, s2, uart_rx, output [1:0] led, output uart_tx, out
     wire [31:0] audio_word;
     wire [3:0] audio_be;
     gba_psg sound(pixel_clk,reset || reset_count!=0,audio_write,audio_addr,audio_be,audio_word,apu_busy,pcm);
-    gba_boot gba(.cpu_clk(pixel_clk), .cpu_step(cpu_step && !apu_busy && !busy && (!opened || reset_count!=0)), .reset(reset || reset_count!=0),
+    gba_boot gba(.cpu_clk(pixel_clk), .cpu_step(cpu_step && !flash_loading && !apu_busy && !busy && (!opened || reset_count!=0)), .reset(reset || reset_count!=0),
                  .pixel_clk(pixel_clk),.buttons(buttons),.cart_bank(bank),
                  .x(x),.y(y),.vcount(line),.color(game),.passed(passed),.sd_insn,.sd_data,.sd_fetch,.sd_read,.sd_pc,.sd_addr,.audio_write,.audio_addr,.audio_word,.audio_be,.no_cart(!cart_present));
-    pocket_menu menu(pixel_clk,reset,menu_key || s1_sync[2] || controller_keys[9],reset_key,pad,x,y,game,color,opened,restart,bank,status,filename,launched,scan,load_file,file_index,connected,cart_present);
+    pocket_menu menu(pixel_clk,reset,menu_key || s1_sync[2] || controller_keys[9],reset_key,pad,x,y,game,color,opened,restart,bank,status,filename,launched || flash_launched,scan,load_file,file_index,connected,cart_present);
     wire [7:0] lx,ly,sx,sy;
     wire legacy_slot,studio_slot,legacy_tx,studio_tx;
     assign read_x=streaming ? sx : lx;

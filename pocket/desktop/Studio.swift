@@ -73,6 +73,7 @@ final class Studio: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let soundButton=NSButton(), metric=NSTextField(labelWithString:"— FPS"), linkLabel=NSTextField(labelWithString:"USB не подключён")
     var speed=115200, muted=false, gotPacket=false, generation=0, audioStarted=false
     let programButton=NSButton(title:"Прошить плату…",target:nil,action:nil)
+    let romButton=NSButton(title:"Загрузить игру…",target:nil,action:nil)
     var programming=false
     var logWindow:NSWindow?
     var lastMetric=Date(), intervalFrames=0, snapshotSaved=false
@@ -106,9 +107,10 @@ final class Studio: NSObject, NSApplicationDelegate, NSWindowDelegate {
         connect.bezelColor=NSColor(srgbRed:0.25,green:0.55,blue:0.42,alpha:1)
         save.title="Сохранить PNG";save.target=self;save.action=#selector(png);save.isEnabled=false
         soundButton.title="Звук включён";soundButton.target=self;soundButton.action=#selector(toggleSound)
+        romButton.target=self;romButton.action=#selector(loadROM)
         programButton.target=self;programButton.action=#selector(programBoard)
         let side=NSStackView();side.orientation = .vertical;side.alignment = .leading;side.spacing=12
-        for item in [label("Подключение",17,true),ports,NSStackView(views:[connect,refresh]),linkLabel,programButton,
+        for item in [label("Подключение",17,true),ports,NSStackView(views:[connect,refresh]),linkLabel,programButton,romButton,
                      NSBox(),label("Трансляция",17,true),soundButton,save,NSBox(),label("Управление",17,true),
                      label("Стрелки   Крестовина",13),label("X / Z         A / B",13),label("Q / E         L / R",13),
                      label("M              Меню",13),label("Enter        Start",13),label("Shift          Select",13)] as [NSView] {
@@ -116,7 +118,7 @@ final class Studio: NSObject, NSApplicationDelegate, NSWindowDelegate {
             side.addArrangedSubview(item)
         }
         let surface=NSColor(srgbRed:0.27,green:0.24,blue:0.35,alpha:1)
-        for button in [refresh,save,soundButton,programButton] {button.bezelColor=surface}
+        for button in [refresh,save,soundButton,programButton,romButton] {button.bezelColor=surface}
         ports.bezelColor=surface
         let padBar=NSStackView()
         func padKey(_ title:String,_ symbol:String,_ tip:String)->PadButton {
@@ -257,7 +259,8 @@ final class Studio: NSObject, NSApplicationDelegate, NSWindowDelegate {
         var selectedFile: URL?
         if let bundled=Bundle.main.url(forResource:"open-pocket-gba",withExtension:"fs") {
             let source=NSAlert();source.messageText="Выберите прошивку"
-            source.informativeText="В комплекте — Open Pocket GBA с открытым BIOS Normmatt. Для своей сборки выберите файл .fs."
+            let bios=(try? String(contentsOf:Bundle.main.resourceURL!.appendingPathComponent("firmware-bios.txt"),encoding:.utf8)) ?? "BIOS встроенной сборки"
+            source.informativeText="В комплекте — Open Pocket GBA · "+bios+". Для своей сборки выберите файл .fs."
             source.addButton(withTitle:"Из комплекта Studio");source.addButton(withTitle:"Выбрать файл…");source.addButton(withTitle:"Отмена")
             switch source.runModal() {
                 case .alertFirstButtonReturn:selectedFile=bundled
@@ -286,9 +289,29 @@ final class Studio: NSObject, NSApplicationDelegate, NSWindowDelegate {
             confirm.addButton(withTitle:"Отмена");confirm.addButton(withTitle:"Записать и проверить")
             guard confirm.runModal() == .alertSecondButtonReturn else{return}
         }
+        executeProgramming(file:file,port:port,serial:serial,flash:flash,rom:nil)
+    }
+    @objc func loadROM(){
+        guard !programming,let port=ports.titleOfSelectedItem,let serial=Programmer.serial(for:port),
+              let firmware=Bundle.main.url(forResource:"open-pocket-gba",withExtension:"fs") else {
+            state.stringValue="Выберите плату и установите Studio с прошивкой в комплекте.";return
+        }
+        let picker=NSOpenPanel();picker.allowedContentTypes=[UTType(filenameExtension:"gba") ?? .data]
+        picker.title="Сохранить игру в Tang Nano 20K";picker.allowsMultipleSelection=false
+        guard picker.runModal() == .OK,let file=picker.url else{return}
+        do {
+            let image=try Programmer.romImage(file)
+            let confirm=NSAlert();confirm.messageText="Сохранить "+file.lastPathComponent+" на плате?"
+            confirm.informativeText="Игра и прошивка Studio будут записаны во Flash платы "+serial+". Предыдущий сохранённый ROM будет заменён. При включении игра загрузится автоматически."
+            confirm.addButton(withTitle:"Отмена");confirm.addButton(withTitle:"Сохранить и проверить")
+            guard confirm.runModal() == .alertSecondButtonReturn else{return}
+            executeProgramming(file:firmware,port:port,serial:serial,flash:true,rom:image)
+        }catch {state.stringValue=error.localizedDescription}
+    }
+    func executeProgramming(file:URL,port:String,serial:String,flash:Bool,rom:Data?){
         let reconnect=fd>=0
         if reconnect {stop("UART освобождён для программирования")}
-        programming=true;programButton.isEnabled=false;connect.isEnabled=false;ports.isEnabled=false
+        programming=true;romButton.isEnabled=false;programButton.isEnabled=false;connect.isEnabled=false;ports.isEnabled=false
         let panel=NSWindow(contentRect:NSMakeRect(0,0,640,360),styleMask:[.titled,.resizable,.closable],backing:.buffered,defer:false)
         panel.isReleasedWhenClosed=false;panel.title=flash ? "Запись Flash" : "Загрузка в SRAM"
         let scroll=NSScrollView();let text=NSTextView()
@@ -299,16 +322,17 @@ final class Studio: NSObject, NSApplicationDelegate, NSWindowDelegate {
         DispatchQueue.global(qos:.userInitiated).async {
             let result: String
             do {
-                let code=try Programmer.run(file:file,serial:serial,flash:flash) { chunk in
+                let log: (String)->Void = { chunk in
                     DispatchQueue.main.async {
                         text.textStorage?.append(NSAttributedString(string:chunk))
                         text.scrollToEndOfDocument(nil)
                     }
                 }
-                result=code==0 ? (flash ? "Flash записана и проверена" : "Битстрим загружен в SRAM") : "Ошибка загрузчика · код "+String(code)
+                let code=try rom.map {try Programmer.installROM(image:$0,firmware:file,serial:serial,output:log)} ?? Programmer.run(file:file,serial:serial,flash:flash,output:log)
+                result=code==0 ? (rom != nil ? "Игра сохранена во Flash и проверена" : flash ? "Flash записана и проверена" : "Битстрим загружен в SRAM") : "Ошибка загрузчика · код "+String(code)
             } catch {result=error.localizedDescription}
             DispatchQueue.main.async {
-                self.programming=false;self.programButton.isEnabled=true;self.connect.isEnabled=true;self.ports.isEnabled=true
+                self.programming=false;self.romButton.isEnabled=true;self.programButton.isEnabled=true;self.connect.isEnabled=true;self.ports.isEnabled=true
                 self.state.stringValue=result;panel.title=result;self.scan()
                 if reconnect && self.ports.itemTitles.contains(port) {self.ports.selectItem(withTitle:port);self.toggle()}
             }
@@ -326,6 +350,13 @@ if CommandLine.arguments.count==4 && CommandLine.arguments[1]=="--program-sram" 
     guard let serial=Programmer.serial(for:CommandLine.arguments[2]) else{exit(2)}
     do {let code=try Programmer.run(file:URL(fileURLWithPath:CommandLine.arguments[3]),serial:serial,flash:false){print($0,terminator:"")};exit(code)}
     catch {fputs(error.localizedDescription+"\n",stderr);exit(1)}
+}
+if CommandLine.arguments.count==5 && CommandLine.arguments[1]=="--install-rom" {
+    guard let serial=Programmer.serial(for:CommandLine.arguments[2]) else{exit(2)}
+    do {
+        let image=try Programmer.romImage(URL(fileURLWithPath:CommandLine.arguments[3]))
+        let code=try Programmer.installROM(image:image,firmware:URL(fileURLWithPath:CommandLine.arguments[4]),serial:serial){print($0,terminator:"")};exit(code)
+    }catch{fputs(error.localizedDescription+"\n",stderr);exit(1)}
 }
 // Automation entry point shares the desktop application's frame decoder.
 if CommandLine.arguments.count==4 && CommandLine.arguments[1]=="--capture" {
